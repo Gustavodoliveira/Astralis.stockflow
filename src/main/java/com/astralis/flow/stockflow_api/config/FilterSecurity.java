@@ -56,6 +56,11 @@ public class FilterSecurity {
             .requestMatchers(HttpMethod.GET, "/stock/getItemById/{id}").authenticated()
             .requestMatchers(HttpMethod.GET, "/stock/getClientById/{id}").authenticated()
 
+            // Inventory: counting is separate from external stock registration.
+            .requestMatchers(HttpMethod.POST, "/inventory/counts/*/reconcile").hasRole("ADMIN")
+            .requestMatchers(HttpMethod.POST, "/inventory/counts/*/register").hasAnyRole("ADMIN", "SUPERVISOR", "PRODUCTION")
+            .requestMatchers("/inventory/**").hasAnyRole("ADMIN", "SUPERVISOR", "PRODUCTION", "PICKER")
+
             // order-production request (SUPERVISOR, PRODUCTION, ADMIN)
             .requestMatchers("/order-production/**").hasAnyRole("SUPERVISOR", "PRODUCTION", "ADMIN")
 
@@ -63,6 +68,13 @@ public class FilterSecurity {
             .requestMatchers("/order-production-items/**").hasAnyRole("SUPERVISOR", "PRODUCTION", "ADMIN")
 
             // orders/pedidos request (ADMIN, PICKER, SUPERVISOR)
+            .requestMatchers(HttpMethod.POST, "/orders/sync", "/orders/*/faturado").hasRole("ADMIN")
+            .requestMatchers(HttpMethod.GET, "/orders/sync/raw").hasRole("ADMIN")
+            .requestMatchers(HttpMethod.PATCH, "/orders/*/separador").hasRole("ADMIN")
+            .requestMatchers(HttpMethod.DELETE, "/orders/*/separador").hasRole("ADMIN")
+            .requestMatchers(HttpMethod.POST, "/orders/*/itens/*/buscar-lotes", "/orders/*/cancelar").hasAnyRole("ADMIN", "PICKER")
+            .requestMatchers(HttpMethod.POST, "/orders/*/bipagens").hasAnyRole("ADMIN", "PICKER")
+            .requestMatchers(HttpMethod.PATCH, "/orders/*/separacao").hasAnyRole("ADMIN", "PICKER")
             .requestMatchers("/orders/**").hasAnyRole("ADMIN", "PICKER", "SUPERVISOR")
 
             .anyRequest().authenticated()

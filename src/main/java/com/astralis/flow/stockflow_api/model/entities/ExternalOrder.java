@@ -93,6 +93,15 @@ public class ExternalOrder {
   @Column(name = "nome_cliente", length = 255)
   private String nomeCliente;
 
+  @Column(name="billed_at") private Instant billedAt;
+  @Column(name="billed_by") private UUID billedBy;
+  @Column(name="billed_by_name",length=120) private String billedByName;
+
+  @Column(name="cancelled_at") private Instant cancelledAt;
+  @Column(name="cancelled_by") private UUID cancelledBy;
+  @Column(name="cancelled_by_name",length=120) private String cancelledByName;
+  @Column(name="cancellation_reason",length=500) private String cancellationReason;
+
   @OneToMany(mappedBy = "externalOrder", cascade = CascadeType.ALL, fetch = FetchType.LAZY, orphanRemoval = true)
   private List<ExternalOrderItem> itens;
 }

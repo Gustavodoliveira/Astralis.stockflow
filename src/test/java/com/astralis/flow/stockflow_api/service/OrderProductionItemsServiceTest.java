@@ -45,6 +45,8 @@ class OrderProductionItemsServiceTest {
   @Mock
   private OrderProductionItemsMapper orderProductionItemsMapper;
 
+  @Mock private ProductionStockGuard stockGuard;
+
   @InjectMocks
   private OrderProductionItemsService orderProductionItemsService;
 
@@ -155,6 +157,7 @@ class OrderProductionItemsServiceTest {
   @Test
   void deleteItemById_Success() {
     when(orderProductionItemsRepository.existsById(itemId)).thenReturn(true);
+    when(orderProductionItemsRepository.findById(itemId)).thenReturn(Optional.of(item));
 
     orderProductionItemsService.deleteItemById(itemId.toString());
 

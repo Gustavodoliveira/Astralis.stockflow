@@ -30,5 +30,14 @@ public record CreateOrderProductionItemPayload(
 
     @NotNull(message = "Data de fabricação é obrigatória") LocalDate dateFabrication,
 
-    @NotNull(message = "Data de validade é obrigatória") LocalDate dateValidity) {
+    @NotNull(message = "Data de validade é obrigatória") LocalDate dateValidity,
+    @jakarta.validation.constraints.Positive Long warehouseId,
+    @Size(max=255) String location,
+    @Size(max=255) String lotDescription,
+    @Size(max=100) String invoice,
+    @Size(max=2000) String observations,
+    @DecimalMin("0") BigDecimal unitCost) {
+  public CreateOrderProductionItemPayload(ItemType itemType, String externalProductId, String productName, String unit, BigDecimal quantity, BigDecimal unitWeight, String lot, Integer externalLotId, LocalDate dateFabrication, LocalDate dateValidity) {
+    this(itemType,externalProductId,productName,unit,quantity,unitWeight,lot,externalLotId,dateFabrication,dateValidity,null,null,null,null,null,null);
+  }
 }

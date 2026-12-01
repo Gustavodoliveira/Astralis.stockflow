@@ -27,6 +27,13 @@ import lombok.Setter;
 @NoArgsConstructor
 public class ExternalOrderItem {
 
+  @jakarta.persistence.OneToMany(mappedBy = "item", cascade = jakarta.persistence.CascadeType.ALL, orphanRemoval = true)
+  @jakarta.persistence.OrderBy("dataValidade ASC, externalLotId ASC")
+  private java.util.List<OrderLotReservation> reservas = new java.util.ArrayList<>();
+
+  @Column(name = "separation_note", length = 500)
+  private String separationNote;
+
   @Id
   @GeneratedValue(strategy = GenerationType.AUTO)
   private UUID id;

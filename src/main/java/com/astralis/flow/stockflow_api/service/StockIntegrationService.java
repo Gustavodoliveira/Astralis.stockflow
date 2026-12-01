@@ -183,22 +183,27 @@ public class StockIntegrationService {
   }
 
   public List<LoteResponseDto> getLotesByProductId(String id) {
-    logger.info("Buscando lotes da API externa por ID do produto: {}", id);
+    List<LoteResponseDto> lots = new java.util.ArrayList<>();
+    java.util.Set<Long> seen = new java.util.HashSet<>();
+    int page = 1, total;
     try {
-      String jsonResponse = apiClient
-          .get("/apontamentos/estoques/lotes/lista/?offset=50&page=1&filters=produtos|" + id);
-
-      // Mapear resposta completa da API externa
-      GetLotesResponse fullResponse = objectMapper.readValue(jsonResponse, GetLotesResponse.class);
-
-      // Converter para DTOs limpos da nossa API
-      List<LoteResponseDto> cleanLotes = loteMapper.toResponseDTOList(fullResponse.response());
-
-      logger.info("Convertidos {} lotes para resposta limpa", cleanLotes.size());
-      return cleanLotes;
+      do {
+        String json = apiClient.get("/apontamentos/estoques/lotes/lista?offset=1000&page=" + page
+            + "&filters=produtos|" + id + "&sort_by=data_validade&sort_type=ASC&com_lotes_zerados=0");
+        GetLotesResponse response = objectMapper.readValue(json, GetLotesResponse.class);
+        if (!response.success() || response.response() == null || response.total() == null
+            || response.total() < 0) throw new IllegalStateException("Resposta inválida de lotes do iApp.");
+        total = response.total();
+        if (response.response().isEmpty() && page < total)
+          throw new IllegalStateException("Consulta incompleta de lotes.");
+        for (LoteResponseDto lot : loteMapper.toResponseDTOList(response.response())) {
+          if (lot.id() != null && seen.add(lot.id())) lots.add(lot);
+        }
+        page++;
+      } while (page <= total);
+      return lots;
     } catch (Exception e) {
-      logger.error("Erro ao buscar lotes por ID do produto '{}': {}", id, e.getMessage());
-      throw new RuntimeException("Falha ao buscar lotes por ID do produto", e);
+      throw new RuntimeException("Falha ao consultar todos os lotes do produto " + id, e);
     }
   }
 

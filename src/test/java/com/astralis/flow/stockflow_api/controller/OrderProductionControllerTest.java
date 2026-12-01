@@ -41,6 +41,8 @@ class OrderProductionControllerTest {
 
   @Autowired
   private MockMvc mockMvc;
+  @MockitoBean private com.astralis.flow.stockflow_api.service.ProductionStockIntegrationService stockIntegration;
+  @MockitoBean private com.astralis.flow.stockflow_api.service.ProductionStockStore stockStore;
 
   @MockitoBean
   private OrderProductionService orderProductionService;
@@ -161,4 +163,29 @@ class OrderProductionControllerTest {
     mockMvc.perform(delete("/order-production/delete/{id}", orderId))
         .andExpect(status().isBadRequest());
   }
+  @Test @WithMockUser(roles="PRODUCTION")
+  void completionRequiresExplicitErpChoice() throws Exception {
+    mockMvc.perform(post("/order-production/"+orderId+"/concluir")
+        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+        .andExpect(status().isBadRequest());
+    org.mockito.Mockito.verifyNoInteractions(stockIntegration);
+  }
+  @Test @WithMockUser(roles="PICKER")
+  void pickerCannotMoveProductionStock() throws Exception {
+    mockMvc.perform(post("/order-production/"+orderId+"/concluir")
+        .contentType(MediaType.APPLICATION_JSON).content("{\"moveErp\":false}"))
+        .andExpect(status().isForbidden());
+    org.mockito.Mockito.verifyNoInteractions(stockIntegration);
+  }
+  @Test @WithMockUser(roles="PRODUCTION")
+  void productionCanConcludeButCannotReconcileManually() throws Exception {
+    when(stockIntegration.complete(orderId,false)).thenReturn(List.of());
+    mockMvc.perform(post("/order-production/"+orderId+"/concluir")
+        .contentType(MediaType.APPLICATION_JSON).content("{\"moveErp\":false}"))
+        .andExpect(status().isOk());
+    mockMvc.perform(post("/order-production/"+orderId+"/integracao-estoque/"+UUID.randomUUID()+"/conferir")
+        .contentType(MediaType.APPLICATION_JSON).content("{\"applied\":true,\"evidence\":\"Movimento 123\"}"))
+        .andExpect(status().isForbidden());
+  }
+
 }

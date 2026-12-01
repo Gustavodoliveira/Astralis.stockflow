@@ -22,7 +22,10 @@ public record ExternalOrderResponseDTO(
     BigDecimal valorTotal,
     String localizacao,
     UUID userId,
-    List<ItemDTO> itens) {
+    List<ItemDTO> itens, java.time.Instant cancelledAt, String cancelledByName, String cancellationReason, java.time.Instant billedAt, String billedByName) {
+
+  public record ReservationDTO(UUID id, Long externalLotId, String lote, Integer quantity,
+      String dataValidade, String localizacao, Integer separatedQuantity, String scannedLot, java.time.Instant scannedAt, String scannedBy, Integer scannedQuantity) {}
 
   public record ItemDTO(
       UUID id,
@@ -39,6 +42,8 @@ public record ExternalOrderResponseDTO(
       Double pesoLiquido,
       String lote,
       String dataValidade,
-      String localizacao) {
+      String localizacao,
+      List<ReservationDTO> reservas,
+      Integer reservedQuantity, Integer separatedQuantity, Integer missingQuantity, String separationNote) {
   }
 }

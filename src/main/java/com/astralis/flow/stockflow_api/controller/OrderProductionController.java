@@ -34,6 +34,40 @@ public class OrderProductionController {
 
   private final OrderProductionService orderProductionService;
   private final ProductionPdfService productionPdfService;
+  private final com.astralis.flow.stockflow_api.service.ProductionStockIntegrationService stockIntegration;
+  private final com.astralis.flow.stockflow_api.service.ProductionStockStore stockStore;
+
+  public record ReconcileStockRequest(@jakarta.validation.constraints.NotNull Boolean applied,
+      @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max=1000) String evidence) {}
+
+  @PostMapping("/{id}/integracao-estoque/{itemId}/conferir")
+  public ResponseEntity<?> reconcile(@PathVariable UUID id,@PathVariable UUID itemId,
+      @RequestBody @Valid ReconcileStockRequest request,org.springframework.security.core.Authentication actor) {
+    requireAdmin(actor);
+    stockStore.reconcile(id,itemId,request.applied(),request.evidence(),actor.getName());
+    stockStore.finish(id);
+    return ResponseEntity.ok(stockStore.operations(id));
+  }
+  @DeleteMapping("/{id}/integracao-estoque/pendentes")
+  public ResponseEntity<?> discard(@PathVariable UUID id,org.springframework.security.core.Authentication actor) {
+    requireAdmin(actor);stockStore.discardPending(id);return ResponseEntity.noContent().build();
+  }
+  private void requireAdmin(org.springframework.security.core.Authentication actor) {
+    if(actor==null || actor.getAuthorities().stream().noneMatch(a->a.getAuthority().equals("ROLE_ADMIN")))
+      throw new org.springframework.security.access.AccessDeniedException("Somente administrador pode reconciliar os lançamentos.");
+  }
+
+  public record CompleteStockRequest(@jakarta.validation.constraints.NotNull Boolean moveErp) {}
+
+  @PostMapping("/{id}/concluir")
+  public ResponseEntity<?> complete(@PathVariable UUID id,@RequestBody @Valid CompleteStockRequest request) {
+    return ResponseEntity.ok(stockIntegration.complete(id,request.moveErp()));
+  }
+  @GetMapping("/{id}/integracao-estoque")
+  public ResponseEntity<?> integration(@PathVariable UUID id) {
+    return ResponseEntity.ok(stockStore.operations(id));
+  }
+
 
   @GetMapping(value = "/{id}/pdf", produces = MediaType.APPLICATION_PDF_VALUE)
   public ResponseEntity<byte[]> downloadProductionPdf(@PathVariable UUID id,

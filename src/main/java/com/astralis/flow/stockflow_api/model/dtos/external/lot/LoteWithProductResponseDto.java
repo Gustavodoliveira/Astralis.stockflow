@@ -12,7 +12,7 @@ public record LoteWithProductResponseDto(
     String dataValidade,
     String localizacao,
     String depositoDescricao,
-    String produtoNome) {
+    String produtoNome, Long depositoId, Long reservado, Long disponivel) {
 
   public static LoteWithProductResponseDto from(LoteResponseDto lote, String produtoNome) {
     return new LoteWithProductResponseDto(
@@ -27,6 +27,6 @@ public record LoteWithProductResponseDto(
         lote.dataValidade(),
         lote.localizacao(),
         lote.depositoDescricao(),
-        produtoNome);
+        produtoNome, lote.depositoId(), lote.reservado(), lote.disponivel());
   }
 }

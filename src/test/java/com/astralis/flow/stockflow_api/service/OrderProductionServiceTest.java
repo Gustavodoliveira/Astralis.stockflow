@@ -42,6 +42,8 @@ class OrderProductionServiceTest {
   @Mock
   private OrderProductionMapper orderProductionMapper;
 
+  @Mock private ProductionStockGuard stockGuard;
+
   @InjectMocks
   private OrderProductionService orderProductionService;
 

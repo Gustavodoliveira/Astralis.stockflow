@@ -24,7 +24,8 @@ public class LoteMapper {
         lote.saldo(),
         lote.dataValidade(),
         lote.localizacao(),
-        lote.deposito() != null ? lote.deposito().descricao() : null);
+        lote.deposito() != null ? lote.deposito().descricao() : null,
+        lote.deposito() != null ? lote.deposito().id() : null);
   }
 
   /**

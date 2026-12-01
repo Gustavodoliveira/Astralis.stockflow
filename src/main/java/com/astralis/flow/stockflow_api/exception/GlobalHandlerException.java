@@ -67,6 +67,11 @@ public class GlobalHandlerException {
     return ResponseEntity.badRequest().body(errorResponse);
   }
 
+  @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
+  public ResponseEntity<Map<String, String>> handleAccessDenied(org.springframework.security.access.AccessDeniedException ex) {
+    return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", ex.getMessage()));
+  }
+
   /**
    * Trata exceções genéricas não capturadas
    */

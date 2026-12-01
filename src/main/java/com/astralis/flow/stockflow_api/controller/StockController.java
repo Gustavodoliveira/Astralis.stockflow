@@ -22,68 +22,67 @@ import java.util.Map;
 public class StockController {
   private final StockIntegrationService stockIntegrationService;
   private final ExternalApiConfig externalApiConfig;
+  private final com.astralis.flow.stockflow_api.service.StockQueryService queries;
 
   @Autowired
   public StockController(
       StockIntegrationService stockIntegrationService,
-      ExternalApiConfig externalApiConfig) {
+      ExternalApiConfig externalApiConfig,
+      com.astralis.flow.stockflow_api.service.StockQueryService queries) {
     this.stockIntegrationService = stockIntegrationService;
     this.externalApiConfig = externalApiConfig;
+    this.queries = queries;
+  }
+
+  @GetMapping("/depositos")
+  public List<com.astralis.flow.stockflow_api.service.StockQueryService.Warehouse> warehouses() {
+    return queries.warehouses();
+  }
+
+  @GetMapping("/lotes")
+  public List<LoteWithProductResponseDto> lots(@RequestParam(required=false) String identificacao,
+      @RequestParam(required=false) String localizacao,@RequestParam(required=false) Long produtoId,
+      @RequestParam(required=false) Long depositoId) {
+    return queries.describedLots(identificacao,localizacao,produtoId,depositoId);
+  }
+
+  @GetMapping("/produtos")
+  public List<ProductResponseDTO> products(@RequestParam String descricao,@RequestParam(required=false) Long depositoId) {
+    return queries.products("descricao",descricao,depositoId);
   }
 
   @GetMapping("/getLotByLocation/{location}")
   @Operation(summary = "Buscar lotes por localização")
-  public ResponseEntity<List<LoteWithProductResponseDto>> getLotByLocation(@PathVariable String location) {
-    try {
-      List<LoteWithProductResponseDto> lotes = stockIntegrationService.getLotesByLocationWithProduct(location);
-      return ResponseEntity.ok(lotes);
-    } catch (Exception e) {
-      return ResponseEntity.internalServerError().build();
-    }
+  public ResponseEntity<List<LoteWithProductResponseDto>> getLotByLocation(@PathVariable String location,
+      @RequestParam(required=false) Long depositoId) {
+    return ResponseEntity.ok(queries.describedLots(null,location,null,depositoId));
   }
 
   @GetMapping("/getLotById/{Id}")
   @Operation(summary = "Buscar lote por ID do lote")
-  public ResponseEntity<List<LoteResponseDto>> getLotById(@PathVariable String Id) {
-    try {
-      List<LoteResponseDto> lotes = stockIntegrationService.getLotesById(Id);
-      return ResponseEntity.ok(lotes);
-    } catch (Exception e) {
-      return ResponseEntity.internalServerError().build();
-    }
+  public ResponseEntity<List<LoteResponseDto>> getLotById(@PathVariable Long Id) {
+    return ResponseEntity.ok(queries.lotById(Id));
   }
 
   @GetMapping("/getLotesByProductId/{id}")
   @Operation(summary = "Buscar lotes por ID do produto")
-  public ResponseEntity<List<LoteResponseDto>> getLotesByProductId(@PathVariable String id) {
-    try {
-      List<LoteResponseDto> lotes = stockIntegrationService.getLotesByProductId(id);
-      return ResponseEntity.ok(lotes);
-    } catch (Exception e) {
-      return ResponseEntity.internalServerError().build();
-    }
+  public ResponseEntity<List<LoteResponseDto>> getLotesByProductId(@PathVariable Long id,
+      @RequestParam(required=false) Long depositoId) {
+    return ResponseEntity.ok(queries.lots(null,null,id,depositoId));
   }
 
   @GetMapping("/getItemByDescription/{description}")
   @Operation(summary = "Buscar produtos por descrição")
-  public ResponseEntity<List<ProductResponseDTO>> getItemByDescription(@PathVariable String description) {
-    try {
-      List<ProductResponseDTO> products = stockIntegrationService.getProductsByDescription(description);
-      return ResponseEntity.ok(products);
-    } catch (Exception e) {
-      return ResponseEntity.internalServerError().build();
-    }
+  public ResponseEntity<List<ProductResponseDTO>> getItemByDescription(@PathVariable String description,
+      @RequestParam(required=false) Long depositoId) {
+    return ResponseEntity.ok(queries.products("descricao",description,depositoId));
   }
 
   @GetMapping("/getItemByCod/{cod}")
   @Operation(summary = "Buscar produtos por código")
-  public ResponseEntity<List<ProductResponseDTO>> getItemByCod(@PathVariable String cod) {
-    try {
-      List<ProductResponseDTO> products = stockIntegrationService.getProductsByCod(cod);
-      return ResponseEntity.ok(products);
-    } catch (Exception e) {
-      return ResponseEntity.internalServerError().build();
-    }
+  public ResponseEntity<List<ProductResponseDTO>> getItemByCod(@PathVariable String cod,
+      @RequestParam(required=false) Long depositoId) {
+    return ResponseEntity.ok(queries.products("identificacao",cod,depositoId));
   }
 
   @GetMapping("/getItemById/{id}")

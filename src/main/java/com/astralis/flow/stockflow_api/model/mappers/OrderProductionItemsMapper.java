@@ -23,6 +23,12 @@ public class OrderProductionItemsMapper {
     item.setExternalLotId(dto.externalLotId());
     item.setDateFabrication(dto.dateFabrication());
     item.setDateValidity(dto.dateValidity());
+    item.setWarehouseId(dto.warehouseId());
+    item.setLocation(dto.location());
+    item.setLotDescription(dto.lotDescription());
+    item.setInvoice(dto.invoice());
+    item.setObservations(dto.observations());
+    item.setUnitCost(dto.unitCost());
     return item;
   }
 
@@ -39,6 +45,7 @@ public class OrderProductionItemsMapper {
         item.getLot(),
         item.getExternalLotId(),
         item.getDateFabrication(),
-        item.getDateValidity());
+        item.getDateValidity(),item.getWarehouseId(),item.getLocation(),item.getLotDescription(),
+        item.getInvoice(),item.getObservations(),item.getUnitCost());
   }
 }

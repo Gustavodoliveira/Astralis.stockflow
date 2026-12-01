@@ -30,6 +30,22 @@ import lombok.Setter;
 @NoArgsConstructor
 public class OrderProductionItems {
 
+  private Long warehouseId;
+  @Column(length=255) private String location;
+  @Column(length=255) private String lotDescription;
+  @Column(length=100) private String invoice;
+  @Column(length=2000) private String observations;
+  @Column(precision=19,scale=6) private BigDecimal unitCost;
+
+  public OrderProductionItems(UUID id, OrderProduction orderProduction, ItemType itemType,
+      String externalProductId, String productName, String unit, BigDecimal quantity, BigDecimal unitWeight,
+      String lot, Integer externalLotId, LocalDate dateFabrication, LocalDate dateValidity) {
+    this.id=id; this.orderProduction=orderProduction; this.itemType=itemType;
+    this.externalProductId=externalProductId; this.productName=productName; this.unit=unit;
+    this.quantity=quantity; this.unitWeight=unitWeight; this.lot=lot; this.externalLotId=externalLotId;
+    this.dateFabrication=dateFabrication; this.dateValidity=dateValidity;
+  }
+
   @Id
   @GeneratedValue(strategy = GenerationType.AUTO)
   private UUID id;
