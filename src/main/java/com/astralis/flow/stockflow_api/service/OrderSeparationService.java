@@ -17,6 +17,7 @@ public class OrderSeparationService {
   private final OrderReservationLockRepository locks;
   private final OrderLotScanRepository scans;
   private final OrderReceiptService receipts;
+  private final OperationalCompletionRecorder completions;
 
   @Transactional
   public ExternalOrder save(UUID id, SaveOrderSeparationRequest request, String email, boolean admin) {
@@ -66,7 +67,10 @@ public class OrderSeparationService {
         ? (missing ? "separado_com_pendencias" : "separado") : "separacao");
     // Keep the order open and retain reservations until stock deduction is reconciled.
     var saved=orders.save(order);
-    if(request.submitForCheck())receipts.create(saved,actor);
+    if(request.submitForCheck()) {
+      receipts.create(saved,actor);
+      completions.separation(saved,missing);
+    }
     return saved;
   }
   @Transactional

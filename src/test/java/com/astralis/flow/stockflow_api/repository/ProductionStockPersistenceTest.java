@@ -23,10 +23,11 @@ import com.astralis.flow.stockflow_api.model.dtos.external.lot.LoteResponseDto;
 import com.astralis.flow.stockflow_api.service.*;
 
 @DataJpaTest(properties={"spring.flyway.enabled=false","spring.jpa.hibernate.ddl-auto=create-drop"})
-@Import({ProductionStockStore.class,ProductionStockGuard.class,JpaConfig.class,ProductionStockPersistenceTest.JsonConfig.class})
+@Import({OperationalCompletionRecorder.class,ProductionStockStore.class,ProductionStockGuard.class,JpaConfig.class,ProductionStockPersistenceTest.JsonConfig.class})
 @Transactional(propagation=Propagation.NOT_SUPPORTED)
 class ProductionStockPersistenceTest {
   @org.springframework.boot.test.context.TestConfiguration static class JsonConfig { @Bean ObjectMapper productionJson(){return new ObjectMapper();} }
+  @Autowired OperationalCompletionRepository completionEvents;
   @Autowired ProductionStockStore store;
   @Autowired ProductionStockGuard guard;
   @Autowired OrderProductionRepository orders;
@@ -42,6 +43,7 @@ class ProductionStockPersistenceTest {
   @BeforeEach void setup() {
     tx=new TransactionTemplate(manager);
     tx.executeWithoutResult(t->{
+      completionEvents.deleteAllInBatch();
       jdbc.update("delete from production_stock_operation");items.deleteAllInBatch();orders.deleteAllInBatch();users.deleteAllInBatch();
       var lock=new OrderReservationLock();lock.setId(1L);locks.saveAndFlush(lock);
       var user=new User();user.setEmail("production@test.com");user.setName("Produção");user.setPassword("test");user.setRole(Role.PRODUCTION);user.setEnabled(true);users.saveAndFlush(user);
@@ -72,9 +74,13 @@ class ProductionStockPersistenceTest {
     assertThat(store.claim(input)).isTrue();assertThat(store.claim(input)).isFalse();
     store.result(input,"SUCCEEDED","ok");assertThat(guard.reserved(100L)).isZero();
     store.finish(order);assertThat(orders.findById(order).orElseThrow().getProductionStatus()).isEqualTo(ProductionStatus.IN_PROGRESS);
+    assertThat(completionEvents.count()).isZero();
     store.claim(output);store.result(output,"SUCCEEDED","ok");store.finish(order);
     assertThat(orders.findById(order).orElseThrow().getProductionStatus()).isEqualTo(ProductionStatus.COMPLETED);
     assertThat(store.prepare(order,false)).hasSize(2); // Doesn't plan or post again.
+    assertThat(completionEvents.count()).isEqualTo(1);
+    var completedAt=completionEvents.findAll().getFirst().getCompletedAt();store.finish(order);
+    assertThat(completionEvents.count()).isEqualTo(1);assertThat(completionEvents.findAll().getFirst().getCompletedAt()).isEqualTo(completedAt);
   }
   @Test void invalidOutputPreventsAnyInputMovementPlan() {
     tx.executeWithoutResult(t->{var item=items.findById(output).orElseThrow();item.setWarehouseId(null);items.saveAndFlush(item);});
@@ -109,6 +115,11 @@ class ProductionStockPersistenceTest {
         assertThat(result.getMetaData().getColumnCount()).isEqualTo(10);
       }
     }
+  }
+
+  @Test void emptyPlanCannotCompleteAnOrderOrCreateReportEvent() {
+    store.finish(order);assertThat(orders.findById(order).orElseThrow().getProductionStatus()).isEqualTo(ProductionStatus.PENDING);
+    assertThat(completionEvents.count()).isZero();
   }
 
 }

@@ -23,10 +23,11 @@ import com.astralis.flow.stockflow_api.model.dtos.external.lot.LoteResponseDto;
 import com.astralis.flow.stockflow_api.service.*;
 
 @DataJpaTest(properties={"spring.flyway.enabled=false","spring.jpa.hibernate.ddl-auto=create-drop"})
-@Import({StockAvailabilityService.class, com.astralis.flow.stockflow_api.service.ProductionStockGuard.class,OrderReservationService.class,OrderSeparationService.class,OrderReceiptService.class,OrderReceiptRenderer.class,OrderSyncWriter.class,
+@Import({OperationalCompletionRecorder.class,StockAvailabilityService.class, com.astralis.flow.stockflow_api.service.ProductionStockGuard.class,OrderReservationService.class,OrderSeparationService.class,OrderReceiptService.class,OrderReceiptRenderer.class,OrderSyncWriter.class,
     com.astralis.flow.stockflow_api.model.mappers.ExternalOrderMapper.class,JpaConfig.class})
 @Transactional(propagation=Propagation.NOT_SUPPORTED)
 class OrderReservationPersistenceTest {
+  @Autowired OperationalCompletionRepository completionEvents;
   @Autowired OrderReservationService service;
   @Autowired StockAvailabilityService availability;
   @Autowired OrderSyncWriter writer;
@@ -48,6 +49,7 @@ class OrderReservationPersistenceTest {
   @BeforeEach void setup() {
     tx = new TransactionTemplate(manager);
     tx.executeWithoutResult(s -> {
+      completionEvents.deleteAllInBatch();
       receiptRepository.deleteAllInBatch();
       reservations.deleteAllInBatch();
       scanRepository.deleteAllInBatch();
@@ -255,6 +257,7 @@ class OrderReservationPersistenceTest {
       var line=orders.findByIdWithItens(empty).orElseThrow().getItens().get(0);
       assertThat(line.getReservas()).isEmpty();
       assertThat(line.getSeparationNote()).isEqualTo("Falta de produto");
+      assertThat(completionEvents.findAll()).hasSize(2).allSatisfy(e -> {assertThat(e.getPickerId()).isEqualTo(picker);assertThat(e.getWithShortage()).isTrue();});
     });
   }
 
@@ -264,10 +267,16 @@ class OrderReservationPersistenceTest {
     separation.save(id,snapshot(id,false,20),"picker@test.com",false);
     assertThat(orders.findById(id).orElseThrow().getStatusInterno()).isEqualTo("separacao");
     tx.executeWithoutResult(s -> assertThat(orders.findSeparated()).isEmpty());
+    assertThat(completionEvents.count()).isZero();
     separation.save(id,snapshot(id,true,null),"picker@test.com",false);
     assertThat(orders.findById(id).orElseThrow().getStatusInterno()).isEqualTo("separado");
     assertThat(orders.findById(id).orElseThrow().getStatus()).isEqualTo("stock");
     assertThat(saved()).extracting(OrderLotReservation::getQuantity).containsExactly(50);
+    assertThat(completionEvents.count()).isEqualTo(1);
+    var completedAt=completionEvents.findAll().getFirst().getCompletedAt();
+    separation.save(id,snapshot(id,true,null),"picker@test.com",false);
+    assertThat(completionEvents.count()).isEqualTo(1);
+    assertThat(completionEvents.findAll().getFirst().getCompletedAt()).isEqualTo(completedAt);
   }
 
   @Test void rejectsExcessQuantitiesAndWrongPickerWithoutChangingSavedProgress() {

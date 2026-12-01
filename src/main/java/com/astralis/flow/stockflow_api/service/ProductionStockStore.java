@@ -19,6 +19,7 @@ public class ProductionStockStore {
   private final OrderProductionItemsRepository items;
   private final StockQueryService stock;
   private final ObjectMapper json;
+  private final OperationalCompletionRecorder completions;
 
   public record Operation(UUID itemId,String itemType,String endpoint,String payload,String state,String response) {}
 
@@ -124,8 +125,13 @@ public class ProductionStockStore {
   @Transactional
   public void finish(UUID id) {
     guard.lock();
-    if(operations(id).stream().allMatch(i->i.state().equals("SUCCEEDED"))) {
-      var order=orders.findById(id).orElseThrow();order.setProductionStatus(ProductionStatus.COMPLETED);orders.save(order);
+    var plan=operations(id);
+    if(!plan.isEmpty() && plan.stream().allMatch(i->i.state().equals("SUCCEEDED"))) {
+      var order=orders.findById(id).orElseThrow();
+      if(order.getProductionStatus()!=ProductionStatus.COMPLETED) {
+        order.setProductionStatus(ProductionStatus.COMPLETED);orders.save(order);
+        completions.production(id);
+      }
     }
   }
 }

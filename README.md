@@ -175,3 +175,13 @@ Nome/ID do usuário e horários são obtidos pela API, não aceitos do formulár
 Separadores podem salvar contagens e consultar. ADMIN, SUPERVISOR e PRODUCTION podem cadastrar novos lotes. Somente ADMIN reconcilia envios sem confirmação. Há uma intenção persistida antes do POST externo; SENDING/UNCERTAIN bloqueiam repetição e outro cadastro do mesmo produto/lote/depósito. A conferência de SENDING exige pelo menos cinco minutos e verificação de que o envio terminou. O cadastro confirmado é idempotente. Contagens repetidas com o mesmo usuário/chave retornam o registro original; a mesma chave com outros dados é rejeitada.
 
 O app guarda a tentativa localmente por usuário antes de salvar e reutiliza a chave em caso de falha de conexão ou reinício. O histórico é imutável neste módulo. A migration **V14__inventory_counts_and_lot_authorship.sql** deve ser aplicada na implantação. Nenhum teste faz cadastro real no iApp.
+
+### Relatórios operacionais (V15)
+
+A aba **Relatórios**, disponível para ADMIN e SUPERVISOR, consulta `GET /reports/operations?startDate=AAAA-MM-DD&endDate=AAAA-MM-DD`. Oferece filtros de hoje, últimos sete dias, mês atual e intervalo personalizado de até 366 dias, incluindo as duas datas.
+
+O resultado traz ordens de produção concluídas por dia, pedidos separados por dia e no período, e pedidos agrupados pelo ID do separador. Contém também a quantidade conhecida de separações concluídas com pendências. Dias sem conclusões retornam zero. A referência é `America/Sao_Paulo`.
+
+A primeira conclusão de cada documento gera um registro imutável, único por tipo e ID. Rascunhos não contam. Repetir a conclusão, reassociar um separador ou faturar/cancelar posteriormente não duplica nem reatribui o trabalho já registrado. A produção conta após todas as movimentações da integração confirmadas; um plano vazio ou parcialmente concluído não gera uma conclusão. As consultas do relatório usam uma fotografia consistente do banco.
+
+A migration **V15__operational_completion_reports.sql** recupera separações antigas pela primeira emissão de cupom. A autoria histórica não é inferida da atribuição atual: quando indisponível aparece como “Não identificado (histórico)”. Produções antigas concluídas usam a confirmação da integração ou, como alternativa explícita, a data `completed_on`. Registros sem evidência de data são informados à parte e não entram nos totais por período; `updated_at` não é usado como data de conclusão. Pendências históricas desconhecidas não são inventadas.

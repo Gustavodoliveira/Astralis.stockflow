@@ -56,6 +56,8 @@ public class FilterSecurity {
             .requestMatchers(HttpMethod.GET, "/stock/getItemById/{id}").authenticated()
             .requestMatchers(HttpMethod.GET, "/stock/getClientById/{id}").authenticated()
 
+            .requestMatchers("/reports/**").hasAnyRole("ADMIN", "SUPERVISOR")
+
             // Inventory: counting is separate from external stock registration.
             .requestMatchers(HttpMethod.POST, "/inventory/counts/*/reconcile").hasRole("ADMIN")
             .requestMatchers(HttpMethod.POST, "/inventory/counts/*/register").hasAnyRole("ADMIN", "SUPERVISOR", "PRODUCTION")
